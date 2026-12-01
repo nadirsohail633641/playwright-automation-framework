@@ -60,6 +60,9 @@ export default defineConfig({
     {
     name: 'api',
     testMatch: '**/tests/api/**/*.spec.ts',
+    use: {
+    baseURL: process.env.API_BASE_URL,
+      },
     },
 
     /* Test against mobile viewports. */
