@@ -1,8 +1,10 @@
 
 import { test as base, APIRequestContext } from '@playwright/test';
+import { PostService } from '../services/api/post.service';
 
 type APIFixtures = {
   api: APIRequestContext;
+  postService: PostService;
 };
 
 export const test = base.extend<APIFixtures>({
@@ -24,6 +26,12 @@ export const test = base.extend<APIFixtures>({
     await use(api);
 
     await api.dispose();
+  },
+
+  postService: async ({ api }, use) => {
+    const postService = new PostService(api);
+
+    await use(postService);
   },
 });
 
