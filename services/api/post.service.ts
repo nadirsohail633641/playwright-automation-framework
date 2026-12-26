@@ -1,5 +1,6 @@
 
 import { APIRequestContext, APIResponse } from '@playwright/test';
+import { ApiLogger } from './api-logger';
 
 export interface PostPayload {
   title: string;
@@ -8,44 +9,39 @@ export interface PostPayload {
 }
 
 export class PostService {
-  constructor(private readonly api: APIRequestContext) {}
+  private readonly logger: ApiLogger;
 
-  // GET: Retrieve all posts
+  constructor(api: APIRequestContext) {
+    this.logger = new ApiLogger(api);
+  }
+
   async getAllPosts(): Promise<APIResponse> {
-    return this.api.get('/posts');
+    return this.logger.request('GET', '/posts');
   }
 
-  // GET: Retrieve post by ID
   async getPostById(id: number): Promise<APIResponse> {
-    return this.api.get(`/posts/${id}`);
+    return this.logger.request('GET', `/posts/${id}`);
   }
 
-  // POST: Create a new post
   async createPost(data: PostPayload): Promise<APIResponse> {
-    return this.api.post('/posts', {
-      data,
-    });
+    return this.logger.request('POST', '/posts', { data });
   }
 
-  // PUT: Replace an existing post
-  async updatePost(id: number, data: PostPayload): Promise<APIResponse> {
-    return this.api.put(`/posts/${id}`, {
-      data,
-    });
+  async updatePost(
+    id: number,
+    data: PostPayload
+  ): Promise<APIResponse> {
+    return this.logger.request('PUT', `/posts/${id}`, { data });
   }
 
-  // PATCH: Partially update a post
   async patchPost(
     id: number,
     data: Partial<PostPayload>
   ): Promise<APIResponse> {
-    return this.api.patch(`/posts/${id}`, {
-      data,
-    });
+    return this.logger.request('PATCH', `/posts/${id}`, { data });
   }
 
-  // DELETE: Delete a post
   async deletePost(id: number): Promise<APIResponse> {
-    return this.api.delete(`/posts/${id}`);
+    return this.logger.request('DELETE', `/posts/${id}`);
   }
 }
