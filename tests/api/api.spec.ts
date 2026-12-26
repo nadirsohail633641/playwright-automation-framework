@@ -60,4 +60,41 @@ test.describe('API Tests', () => {
 
     expect(post.id).toBeTruthy();
   });
+
+  test('PUT request should update an existing post @api', async ({ postService }) => {
+    const response = await postService.updatePost(1, {
+      title: 'Updated Playwright Post',
+      body: 'Testing PUT request',
+      userId: 1,
+    });
+
+    expect(response.status()).toBe(200);
+
+    const post = await response.json();
+
+    expect(post.id).toBe(1);
+    expect(post.title).toBe('Updated Playwright Post');
+    expect(post.body).toBe('Testing PUT request');
+    expect(post.userId).toBe(1);
+  });
+
+  test('PATCH request should partially update a post @api', async ({ postService }) => {
+    const response = await postService.patchPost(1, {
+      title: 'Partially Updated Post',
+    });
+
+    expect(response.status()).toBe(200);
+
+    const post = await response.json();
+
+    expect(post.id).toBe(1);
+    expect(post.title).toBe('Partially Updated Post');
+  });
+
+  test('DELETE request should delete a post @api', async ({ postService }) => {
+    const response = await postService.deletePost(1);
+
+    expect(response.status()).toBe(200);
+  });
+
 });
