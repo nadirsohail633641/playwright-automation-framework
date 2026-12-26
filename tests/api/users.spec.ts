@@ -25,4 +25,11 @@ test.describe('User API Tests', () => {
     expect(isUser(user)).toBe(true);
     expect(user.id).toBe(1);
   });
+
+  test('GET request should return 404 for non-existing user @api', async ({ userService }) => {
+  const response = await userService.getUserById(999999);
+
+  expect(response.status()).toBe(404);
+  });
+  
 });

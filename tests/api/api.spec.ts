@@ -48,6 +48,14 @@ test.describe('API Tests', () => {
     expect(response.status()).toBe(404);
   });
 
+
+  test('GET request should return 404 for negative post ID @api', async ({ postService }) => {
+    const response = await postService.getPostById(-1);
+
+    expect(response.status()).toBe(404);
+  });
+
+
   test('POST request should handle empty payload @api', async ({ api }) => {
     const response = await api.post('/posts', {
       data: {},
@@ -58,6 +66,24 @@ test.describe('API Tests', () => {
     const post = await response.json();
 
     expect(post.id).toBeTruthy();
+  });
+
+  test('POST request should handle invalid payload types @api', async ({ api }) => {
+  const response = await api.post('/posts', {
+    data: {
+      title: 123,
+      body: true,
+      userId: 'invalid',
+    },
+  });
+
+  expect(response.status()).toBe(201);
+
+  const post = await response.json();
+
+  expect(post.title).toBe(123);
+  expect(post.body).toBe(true);
+  expect(post.userId).toBe('invalid');
   });
 
   test('PUT request should update an existing post @api', async ({ postService }) => {
