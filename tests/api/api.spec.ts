@@ -1,4 +1,4 @@
-
+import { createPostData } from '../../test-data/post.factory';
 import { test, expect } from '../../fixtures/api.fixture';
 import { isPost } from './schemas/post.schema';
 
@@ -15,21 +15,20 @@ test.describe('API Tests', () => {
     expect(isPost(posts[0])).toBe(true);
   });
 
+  
   test('POST request should create a post @api', async ({ postService }) => {
-    const response = await postService.createPost({
-      title: 'Playwright API Test',
-      body: 'Testing POST request with Playwright',
-      userId: 1,
-    });
+  const postData = createPostData();
 
-    expect(response.status()).toBe(201);
+  const response = await postService.createPost(postData);
 
-    const post = await response.json();
+  expect(response.status()).toBe(201);
 
-    expect(isPost(post)).toBe(true);
-    expect(post.title).toBe('Playwright API Test');
-    expect(post.body).toBe('Testing POST request with Playwright');
-    expect(post.userId).toBe(1);
+  const post = await response.json();
+
+  expect(post.title).toBe(postData.title);
+  expect(post.body).toBe(postData.body);
+  expect(post.userId).toBe(postData.userId);
+  expect(post.id).toBeTruthy();
   });
 
   test('GET request should return a specific post @api', async ({ postService }) => {
@@ -62,33 +61,39 @@ test.describe('API Tests', () => {
   });
 
   test('PUT request should update an existing post @api', async ({ postService }) => {
-    const response = await postService.updatePost(1, {
-      title: 'Updated Playwright Post',
-      body: 'Testing PUT request',
-      userId: 1,
-    });
+  const postData = createPostData({
+    title: 'Updated Playwright Post',
+    body: 'Testing PUT request',
+  });
 
-    expect(response.status()).toBe(200);
+  const response = await postService.updatePost(1, postData);
 
-    const post = await response.json();
+  expect(response.status()).toBe(200);
 
-    expect(post.id).toBe(1);
-    expect(post.title).toBe('Updated Playwright Post');
-    expect(post.body).toBe('Testing PUT request');
-    expect(post.userId).toBe(1);
+  const post = await response.json();
+
+  expect(post.id).toBe(1);
+  expect(post.title).toBe(postData.title);
+  expect(post.body).toBe(postData.body);
+  expect(post.userId).toBe(postData.userId);
   });
 
   test('PATCH request should partially update a post @api', async ({ postService }) => {
-    const response = await postService.patchPost(1, {
-      title: 'Partially Updated Post',
-    });
+  const postData = createPostData({
+    title: 'Partially Updated Post',
+  });
 
-    expect(response.status()).toBe(200);
+  const response = await postService.patchPost(1, {
+    title: postData.title,
+  });
 
-    const post = await response.json();
+  expect(response.status()).toBe(200);
 
-    expect(post.id).toBe(1);
-    expect(post.title).toBe('Partially Updated Post');
+  const post = await response.json();
+
+  expect(post.id).toBe(1);
+  expect(post.title).toBe(postData.title);
+  
   });
 
   test('DELETE request should delete a post @api', async ({ postService }) => {
