@@ -8,6 +8,8 @@ import { AuthService } from '../services/api/auth.service';
 type APIFixtures = {
   api: APIRequestContext;
   authApi: APIRequestContext;
+  authenticatedApi: APIRequestContext;
+  authToken: string;
   postService: PostService;
   userService: UserService;
   authService: AuthService;
@@ -56,6 +58,39 @@ export const test = base.extend<APIFixtures>({
 
   authService: async ({ authApi }, use) => {
     await use(new AuthService(authApi));
+  },
+
+  authToken: async ({ authService }, use) => {
+    const response = await authService.login({
+      username: 'emilys',
+      password: 'emilyspass',
+    });
+
+    if (response.status() !== 200) {
+      throw new Error('Authentication failed: unable to obtain access token');
+    }
+
+    const data = await response.json();
+
+    if (!data.accessToken) {
+      throw new Error('Authentication response does not contain access token');
+    }
+
+    await use(data.accessToken);
+  },
+
+  authenticatedApi: async ({ playwright, authToken }, use) => {
+    const authenticatedApi = await playwright.request.newContext({
+      baseURL: 'https://dummyjson.com',
+      extraHTTPHeaders: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
+    });
+
+    await use(authenticatedApi);
+    await authenticatedApi.dispose();
   },
 });
 

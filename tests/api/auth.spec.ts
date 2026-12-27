@@ -27,79 +27,85 @@ test.describe('API Authentication Tests', () => {
     expect(response.status()).toBe(400);
   });
 
+  test('GET request should access protected user endpoint with Bearer Token @api', async ({ authService }) => {
+    const loginResponse = await authService.login({
+      username: 'emilys',
+      password: 'emilyspass',
+    });
 
-test('GET request should access protected user endpoint with Bearer Token @api', async ({ authService }) => {
-  // Login and get access token
-  const loginResponse = await authService.login({
-    username: 'emilys',
-    password: 'emilyspass',
+    expect(loginResponse.status()).toBe(200);
+
+    const loginData = await loginResponse.json();
+
+    expect(loginData.accessToken).toBeTruthy();
+
+    const response = await authService.getCurrentUser(
+      loginData.accessToken
+    );
+
+    expect(response.status()).toBe(200);
+
+    const user = await response.json();
+
+    expect(user.username).toBe('emilys');
+    expect(user.id).toBeTruthy();
   });
 
-  expect(loginResponse.status()).toBe(200);
+  test('GET request should reject invalid Bearer Token @api', async ({ authService }) => {
+    const response = await authService.getCurrentUser(
+      'invalid_token_12345'
+    );
 
-  const loginData = await loginResponse.json();
-
-  expect(loginData.accessToken).toBeTruthy();
-
-  // Access protected endpoint
-  const response = await authService.getCurrentUser(
-    loginData.accessToken
-  );
-
-  expect(response.status()).toBe(200);
-
-  const user = await response.json();
-
-  expect(user.username).toBe('emilys');
-  expect(user.id).toBeTruthy();
-
- });
-
- test('GET request should reject invalid Bearer Token @api', async ({ authService }) => {
-  const response = await authService.getCurrentUser(
-    'invalid_token_12345'
-  );
-
-  expect(response.status()).toBe(401);
- });
-
- test('GET request should reject missing Authorization header @api', async ({ authApi }) => {
-  const response = await authApi.get('/auth/me');
-
-  expect(response.status()).toBe(401);
- });
-
-
- test('POST request should refresh authentication token @api', async ({ authService }) => {
-  const loginResponse = await authService.login({
-    username: 'emilys',
-    password: 'emilyspass',
+    expect(response.status()).toBe(401);
   });
 
-  expect(loginResponse.status()).toBe(200);
+  test('GET request should reject missing Authorization header @api', async ({ authApi }) => {
+    const response = await authApi.get('/auth/me');
 
-  const loginData = await loginResponse.json();
+    expect(response.status()).toBe(401);
+  });
 
-  expect(loginData.refreshToken).toBeTruthy();
+  test('POST request should refresh authentication token @api', async ({ authService }) => {
+    const loginResponse = await authService.login({
+      username: 'emilys',
+      password: 'emilyspass',
+    });
 
-  const refreshResponse = await authService.refreshAuthToken(
-    loginData.refreshToken
-  );
+    expect(loginResponse.status()).toBe(200);
 
-  expect(refreshResponse.status()).toBe(200);
+    const loginData = await loginResponse.json();
 
-  const refreshData = await refreshResponse.json();
+    expect(loginData.refreshToken).toBeTruthy();
 
-  expect(refreshData.accessToken).toBeTruthy();
-  expect(refreshData.refreshToken).toBeTruthy();
- });
- 
- test('POST request should reject invalid refresh token @api', async ({ authService }) => {
-  const response = await authService.refreshAuthToken(
-    'invalid_refresh_token_12345'
-  );
+    const refreshResponse = await authService.refreshAuthToken(
+      loginData.refreshToken
+    );
 
-  expect(response.status()).toBe(403);
- });
+    expect(refreshResponse.status()).toBe(200);
+
+    const refreshData = await refreshResponse.json();
+
+    expect(refreshData.accessToken).toBeTruthy();
+    expect(refreshData.refreshToken).toBeTruthy();
+  });
+
+  test('POST request should reject invalid refresh token @api', async ({ authService }) => {
+    const response = await authService.refreshAuthToken(
+      'invalid_refresh_token_12345'
+    );
+
+    expect(response.status()).toBe(403);
+  });
+
+  test('GET request should access protected endpoint using authenticated fixture @api', async ({ authenticatedApi }) => {
+    const response = await authenticatedApi.get('/auth/me');
+
+    expect(response.status()).toBe(200);
+
+    const user = await response.json();
+
+    expect(user.username).toBe('emilys');
+    expect(user.id).toBeTruthy();
+  });
 
 });
