@@ -17,6 +17,14 @@ test('User can complete checkout successfully @smoke @regression', async ({
   await cartPage.expectCheckoutAvailable();
   await cartPage.checkoutButton.click();
 
+  await expect(
+  authenticatedPage.getByText('Checkout: Your Information')
+  ).toBeVisible();
+
+  await expect(
+  authenticatedPage.getByPlaceholder('First Name')
+  ).toBeVisible();
+
   await checkoutPage.fillCustomerDetails(
     checkoutDetails.firstName,
     checkoutDetails.lastName,
