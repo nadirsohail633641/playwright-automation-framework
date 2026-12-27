@@ -23,4 +23,16 @@ export class AuthService {
       },
     });
   }
+
+  async refreshAuthToken(
+    refreshToken: string,
+    expiresInMins: number = 30
+  ): Promise<APIResponse> {
+    return this.api.post('/auth/refresh', {
+      data: {
+        refreshToken,
+        expiresInMins,
+      },
+    });
+  }
 }

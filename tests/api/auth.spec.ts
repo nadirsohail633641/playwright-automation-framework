@@ -67,6 +67,39 @@ test('GET request should access protected user endpoint with Bearer Token @api',
   const response = await authApi.get('/auth/me');
 
   expect(response.status()).toBe(401);
-});
+ });
+
+
+ test('POST request should refresh authentication token @api', async ({ authService }) => {
+  const loginResponse = await authService.login({
+    username: 'emilys',
+    password: 'emilyspass',
+  });
+
+  expect(loginResponse.status()).toBe(200);
+
+  const loginData = await loginResponse.json();
+
+  expect(loginData.refreshToken).toBeTruthy();
+
+  const refreshResponse = await authService.refreshAuthToken(
+    loginData.refreshToken
+  );
+
+  expect(refreshResponse.status()).toBe(200);
+
+  const refreshData = await refreshResponse.json();
+
+  expect(refreshData.accessToken).toBeTruthy();
+  expect(refreshData.refreshToken).toBeTruthy();
+ });
+ 
+ test('POST request should reject invalid refresh token @api', async ({ authService }) => {
+  const response = await authService.refreshAuthToken(
+    'invalid_refresh_token_12345'
+  );
+
+  expect(response.status()).toBe(403);
+ });
 
 });
