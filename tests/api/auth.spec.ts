@@ -1,6 +1,7 @@
 import { ApiLogger } from '../../services/api/api-logger';
 import { test, expect } from '../../fixtures/api.fixture';
 
+
 test.describe('API Authentication Tests', () => {
 
   test('POST request should login with valid credentials @api', async ({ authService }) => {
@@ -160,6 +161,45 @@ test.describe('API Authentication Tests', () => {
     const user = await response.json();
 
     expect(user.username).toBe('emilys');
+ });
+
+ test('GET request should automatically refresh token and retry after 401 @api', async ({
+  authApi,
+  authService,
+  tokenManager,
+ }) => {
+  await tokenManager.login({
+    username: 'emilys',
+    password: 'emilyspass',
+  });
+
+  const refreshToken = tokenManager.getRefreshToken();
+
+  let accessToken = 'invalid_access_token';
+
+  const apiLogger = new ApiLogger(
+    authApi,
+    () => accessToken,
+    async () => {
+      const response = await authService.refreshAuthToken(refreshToken);
+
+      expect(response.status()).toBe(200);
+
+      const data = await response.json();
+
+      expect(data.accessToken).toBeTruthy();
+
+      accessToken = data.accessToken;
+    }
+  );
+
+  const response = await apiLogger.request('GET', '/auth/me');
+
+  expect(response.status()).toBe(200);
+
+  const user = await response.json();
+
+  expect(user.username).toBe('emilys');
  });
 
 });

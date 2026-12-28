@@ -7,11 +7,13 @@ import {
 type ApiRequestOptions = Parameters<APIRequestContext['fetch']>[1];
 
 type AccessTokenProvider = () => string;
+type TokenRefreshHandler = () => Promise<void>;
 
 export class ApiLogger {
   constructor(
     private readonly api: APIRequestContext,
-    private readonly getAccessToken?: AccessTokenProvider
+    private readonly getAccessToken?: AccessTokenProvider,
+    private readonly refreshAccessToken?: TokenRefreshHandler
   ) {}
 
   async request(
@@ -25,19 +27,38 @@ export class ApiLogger {
 
     try {
       const headers: Record<string, string> = {
-      ...options?.headers,
+        ...options?.headers,
       };
 
-      // Automatically inject Bearer Token when provider is available
       if (this.getAccessToken) {
-        headers['Authorization'] = `Bearer ${this.getAccessToken()}`;
+        headers['Authorization'] =
+          `Bearer ${this.getAccessToken()}`;
       }
 
-      const response = await this.api.fetch(url, {
+      let response = await this.api.fetch(url, {
         ...options,
         headers,
         method,
       });
+
+      // Detect expired or invalid access token
+      if (response.status() === 401 && this.refreshAccessToken) {
+        console.log('[API AUTH] 401 detected. Refreshing access token...');
+
+        await this.refreshAccessToken();
+
+        // Retry original request with updated access token
+        headers['Authorization'] =
+          `Bearer ${this.getAccessToken!()}`;
+
+        console.log(`[API RETRY] ${method} ${url}`);
+
+        response = await this.api.fetch(url, {
+          ...options,
+          headers,
+          method,
+        });
+      }
 
       const duration = Date.now() - startTime;
 

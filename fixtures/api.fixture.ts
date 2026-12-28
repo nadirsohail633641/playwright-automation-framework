@@ -5,6 +5,7 @@ import { PostService } from '../services/api/post.service';
 import { UserService } from '../services/api/user.service';
 import { AuthService } from '../services/api/auth.service';
 import { TokenManager } from '../services/api/token.manager';
+import { ApiLogger } from '../services/api/api-logger';
 
 type APIFixtures = {
   api: APIRequestContext;
@@ -12,6 +13,7 @@ type APIFixtures = {
   authenticatedApi: APIRequestContext;
   authToken: string;
   tokenManager: TokenManager;
+  apiLogger: ApiLogger;
   postService: PostService;
   userService: UserService;
   authService: AuthService;
@@ -74,6 +76,21 @@ export const test = base.extend<APIFixtures>({
     });
 
     await use(tokenManager.getAccessToken());
+  },
+
+  apiLogger: async ({ authApi, tokenManager }, use) => {
+    await tokenManager.login({
+      username: 'emilys',
+      password: 'emilyspass',
+    });
+
+    const logger = new ApiLogger(
+      authApi,
+      () => tokenManager.getAccessToken(),
+      () => tokenManager.refresh()
+    );
+
+    await use(logger);
   },
 
   authenticatedApi: async ({ playwright, authToken }, use) => {
