@@ -6,8 +6,13 @@ import {
 
 type ApiRequestOptions = Parameters<APIRequestContext['fetch']>[1];
 
+type AccessTokenProvider = () => string;
+
 export class ApiLogger {
-  constructor(private readonly api: APIRequestContext) {}
+  constructor(
+    private readonly api: APIRequestContext,
+    private readonly getAccessToken?: AccessTokenProvider
+  ) {}
 
   async request(
     method: string,
@@ -19,8 +24,18 @@ export class ApiLogger {
     console.log(`[API REQUEST] ${method} ${url}`);
 
     try {
+      const headers: Record<string, string> = {
+      ...options?.headers,
+      };
+
+      // Automatically inject Bearer Token when provider is available
+      if (this.getAccessToken) {
+        headers['Authorization'] = `Bearer ${this.getAccessToken()}`;
+      }
+
       const response = await this.api.fetch(url, {
         ...options,
+        headers,
         method,
       });
 

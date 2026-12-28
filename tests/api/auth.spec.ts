@@ -1,4 +1,4 @@
-
+import { ApiLogger } from '../../services/api/api-logger';
 import { test, expect } from '../../fixtures/api.fixture';
 
 test.describe('API Authentication Tests', () => {
@@ -139,5 +139,27 @@ test.describe('API Authentication Tests', () => {
   expect(user.username).toBe('emilys');
  });
 
+ test('GET request should automatically inject Bearer Token using ApiLogger @api', async ({
+    authApi,
+    tokenManager,
+    }) => {
+    await tokenManager.login({
+        username: 'emilys',
+        password: 'emilyspass',
+    });
+
+    const apiLogger = new ApiLogger(
+        authApi,
+        () => tokenManager.getAccessToken()
+    );
+
+    const response = await apiLogger.request('GET', '/auth/me');
+
+    expect(response.status()).toBe(200);
+
+    const user = await response.json();
+
+    expect(user.username).toBe('emilys');
+ });
 
 });
