@@ -1,6 +1,8 @@
 import { createPostData } from '../../test-data/post.factory';
 import { test, expect } from '../../fixtures/api.fixture';
 import { isPost } from './schemas/post.schema';
+import { SchemaValidator } from '../../services/api/schema-validator';
+import { postSchema } from '../../schemas/api/post.schema';
 
 test.describe('API Tests', () => {
   test('GET request should return a list of posts @api', async ({ postService }) => {
@@ -127,5 +129,42 @@ test.describe('API Tests', () => {
 
     expect(response.status()).toBe(200);
   });
+
+
+  test('GET request should validate post response against JSON schema @api', async ({
+    request,
+  }) => {
+    const response = await request.get(
+      'https://jsonplaceholder.typicode.com/posts/1'
+    );
+
+    expect(response.status()).toBe(200);
+
+    const post = await response.json();
+
+    const schemaValidator = new SchemaValidator();
+
+    await schemaValidator.assertValid(postSchema, post);
+  });
+
+
+  test('Schema validator should reject invalid post response @api', async () => {
+    const schemaValidator = new SchemaValidator();
+
+    const invalidPost = {
+      userId: 'invalid-user',
+      id: 1,
+      title: 'Test Post',
+      // body intentionally missing
+    };
+
+    const isValid = await schemaValidator.validate(
+      postSchema,
+      invalidPost
+    );
+
+    expect(isValid).toBe(false);
+  });
+
 
 });
