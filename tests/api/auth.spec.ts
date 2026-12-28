@@ -108,4 +108,36 @@ test.describe('API Authentication Tests', () => {
     expect(user.id).toBeTruthy();
   });
 
+ test('POST request should refresh and reuse managed authentication token @api', async ({
+  tokenManager,
+  authApi,
+ }) => {
+  await tokenManager.login({
+    username: 'emilys',
+    password: 'emilyspass',
+  });
+
+  expect(tokenManager.getAccessToken()).toBeTruthy();
+  expect(tokenManager.getRefreshToken()).toBeTruthy();
+
+  await tokenManager.refresh();
+
+  const refreshedAccessToken = tokenManager.getAccessToken();
+
+  expect(refreshedAccessToken).toBeTruthy();
+
+  const response = await authApi.get('/auth/me', {
+    headers: {
+      Authorization: `Bearer ${refreshedAccessToken}`,
+    },
+  });
+
+  expect(response.status()).toBe(200);
+
+  const user = await response.json();
+
+  expect(user.username).toBe('emilys');
+ });
+
+
 });

@@ -4,12 +4,14 @@ import { test as base, APIRequestContext } from '@playwright/test';
 import { PostService } from '../services/api/post.service';
 import { UserService } from '../services/api/user.service';
 import { AuthService } from '../services/api/auth.service';
+import { TokenManager } from '../services/api/token.manager';
 
 type APIFixtures = {
   api: APIRequestContext;
   authApi: APIRequestContext;
   authenticatedApi: APIRequestContext;
   authToken: string;
+  tokenManager: TokenManager;
   postService: PostService;
   userService: UserService;
   authService: AuthService;
@@ -60,23 +62,18 @@ export const test = base.extend<APIFixtures>({
     await use(new AuthService(authApi));
   },
 
-  authToken: async ({ authService }, use) => {
-    const response = await authService.login({
+  tokenManager: async ({ authService }, use) => {
+    const manager = new TokenManager(authService);
+    await use(manager);
+  },
+
+  authToken: async ({ tokenManager }, use) => {
+    await tokenManager.login({
       username: 'emilys',
       password: 'emilyspass',
     });
 
-    if (response.status() !== 200) {
-      throw new Error('Authentication failed: unable to obtain access token');
-    }
-
-    const data = await response.json();
-
-    if (!data.accessToken) {
-      throw new Error('Authentication response does not contain access token');
-    }
-
-    await use(data.accessToken);
+    await use(tokenManager.getAccessToken());
   },
 
   authenticatedApi: async ({ playwright, authToken }, use) => {
