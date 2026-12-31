@@ -3,6 +3,7 @@ import { test, expect } from '../../fixtures/api.fixture';
 import { isPost } from './schemas/post.schema';
 import { SchemaValidator } from '../../services/api/schema-validator';
 import { postSchema } from '../../schemas/api/post.schema';
+import { ApiContractValidator } from '../../services/api/contract-validator';
 
 test.describe('API Tests', () => {
   test('GET request should return a list of posts @api', async ({ postService }) => {
@@ -130,7 +131,6 @@ test.describe('API Tests', () => {
     expect(response.status()).toBe(200);
   });
 
-
   test('GET request should validate post response against JSON schema @api', async ({
     request,
   }) => {
@@ -146,7 +146,6 @@ test.describe('API Tests', () => {
 
     await schemaValidator.assertValid(postSchema, post);
   });
-
 
   test('Schema validator should reject invalid post response @api', async () => {
     const schemaValidator = new SchemaValidator();
@@ -165,6 +164,85 @@ test.describe('API Tests', () => {
 
     expect(isValid).toBe(false);
   });
+  
+  test('GET request should validate API response contract @api', async ({
+    request,
+  }) => {
+    const startTime = Date.now();
 
+    const response = await request.get(
+      'https://jsonplaceholder.typicode.com/posts/1'
+    );
+
+    const duration = Date.now() - startTime;
+
+    const contractValidator = new ApiContractValidator();
+
+    await contractValidator.validate(response, duration, {
+      expectedStatus: 200,
+      expectedContentType: 'application/json',
+      maxResponseTimeMs: 5000,
+      requiredHeaders: ['content-type'],
+    });
+  });
+
+  test('API contract validator should reject invalid response status @api', async ({
+    request,
+  }) => {
+    const response = await request.get(
+      'https://jsonplaceholder.typicode.com/posts/1'
+    );
+
+    const contractValidator = new ApiContractValidator();
+
+    await expect(
+      contractValidator.validate(response, 100, {
+        expectedStatus: 201,
+        expectedContentType: 'application/json',
+        maxResponseTimeMs: 5000,
+        requiredHeaders: ['content-type'],
+      })
+    ).rejects.toThrow('Expected status 201, received 200');
+  });
+
+  test('API contract validator should reject slow response @api', async ({
+    request,
+  }) => {
+    const response = await request.get(
+      'https://jsonplaceholder.typicode.com/posts/1'
+    );
+
+    const contractValidator = new ApiContractValidator();
+
+    await expect(
+      contractValidator.validate(response, 6000, {
+        expectedStatus: 200,
+        expectedContentType: 'application/json',
+        maxResponseTimeMs: 5000,
+        requiredHeaders: ['content-type'],
+      })
+    ).rejects.toThrow('Response time 6000ms exceeded limit 5000ms');
+  });
+
+  test('API contract validator should reject missing required header @api', async ({
+    request,
+  }) => {
+    const response = await request.get(
+      'https://jsonplaceholder.typicode.com/posts/1'
+    );
+
+    const contractValidator = new ApiContractValidator();
+
+    await expect(
+      contractValidator.validate(response, 100, {
+        expectedStatus: 200,
+        expectedContentType: 'application/json',
+        maxResponseTimeMs: 5000,
+        requiredHeaders: ['x-required-custom-header'],
+      })
+    ).rejects.toThrow(
+      'Required header missing: x-required-custom-header'
+    );
+  });
 
 });
